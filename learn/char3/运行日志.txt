@@ -1,0 +1,544 @@
+# 模型检查代码
+(vllm_wsl) root@DESKTOP-H4LVG45:/mnt/e/all-in-rag# python learn/char3/code/download_model.py
+检查 bge_small_zh_v1.5:   0%|                                                                                                                                                                                   | 0/3 [00:00<?, ?文件/s]  [OK] config.json (0.0 MB)
+  [OK] tokenizer.json (0.4 MB)
+  [OK] model.safetensors (91.4 MB)
+检查 bge_small_zh_v1.5: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 3/3 [00:00<00:00, 173.23文件/s]
+检查 siglip2_base:   0%|                                                                                                                                                                                        | 0/4 [00:00<?, ?文件/s]  [OK] config.json (0.0 MB)
+  [OK] preprocessor_config.json (0.0 MB)
+  [OK] tokenizer.json (32.8 MB)
+  [OK] model.safetensors (1431.3 MB)
+检查 siglip2_base: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 4/4 [00:00<00:00, 174.30文件/s]
+=== 检查结果 ===
+[就绪] /mnt/e/all-in-rag/model/bge_small_zh_v1.5
+[就绪] /mnt/e/all-in-rag/model/siglip2_base
+✅ 两个本地模型均已就绪，可以直接运行 char3 代码。
+
+代码1，两个模型测试相似度，多模态检索测试
+(vllm_wsl) root@DESKTOP-H4LVG45:~/milvus-standalone# cd /mnt/e/all-in-rag
+python learn/char3/code/01_bge_visualized.py
+[GPU] 使用设备: cuda:0 | 显卡: NVIDIA GeForce RTX 3060 Laptop GPU | 显存: 6.0 GiB | 可见 GPU 数: 1
+[模型] 加载图像编码器: /mnt/e/all-in-rag/model/siglip2_base
+Using a slow image processor as `use_fast` is unset and a slow processor was saved with this model. `use_fast=True` will be the default behavior in v4.52, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+[模型] 加载文本编码器: /mnt/e/all-in-rag/model/bge_small_zh_v1.5
+/mnt/e/all-in-rag/learn/char3/code/model_manager.py:135: FutureWarning: The `get_sentence_embedding_dimension` method has been renamed to `get_embedding_dimension`.
+  self.text_dim = int(self.text_model.get_sentence_embedding_dimension())
+[模型] 图像维度=768 文本维度=512 融合维度=1280
+文本编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:01<00:00,  1.92s/批]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  1.21批/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  5.45批/s]
+文本编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 22.88批/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  8.08批/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 46.19批/s]
+文本编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 22.94批/s]
+编码文本 / 图像 / 图文: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 5/5 [00:03<00:00,  1.57条/s]
+
+=== 相似度计算结果 ===
+纯图像 vs 纯图像: 0.8449218273162842
+图文结合1 vs 纯图像: 0.7071068286895752
+图文结合1 vs 纯文本: 0.7071068286895752
+图文结合1 vs 图文结合2: 0.9224608540534973
+
+=== 嵌入向量信息 ===
+多模态向量维度: 1280
+图像向量维度: 1280
+多模态向量示例 (前10个元素): [ 0.01906065  0.03331658  0.01872099  0.00963642  0.02029552  0.02832375
+ -0.00439616  0.01059083  0.01226135  0.0129734 ]
+图像向量示例 (前10个元素):   [ 0.02695584  0.04711677  0.02647549  0.01362796  0.0287022   0.04005583
+ -0.00621711  0.01497769  0.01734017  0.01834716]
+
+代码2，langchain+faiss简单检索
+(vllm_wsl) root@DESKTOP-H4LVG45:/mnt/e/all-in-rag# python /mnt/e/all-in-rag/learn/char3/code/02_langchain_faiss.py
+/mnt/e/all-in-rag/learn/char3/code/02_langchain_faiss.py:4: DeprecationWarning: `langchain-community` is being sunset and is no longer actively maintained. See https://github.com/langchain-ai/langchain-community/issues/674 for details and migration guidance toward standalone integration packages.
+  from langchain_community.vectorstores import FAISS
+加载本地 BGE 模型:   0%|                                                                                                                                                                                          | 0/1 [00:00<?, ?次/s][Embedding] 模型: /mnt/e/all-in-rag/model/bge_small_zh_v1.5 | batch_size: 32 | device: cuda:0
+加载本地 BGE 模型: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:07<00:00,  7.78s/次]
+Embedding 向量化: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 3/3 [00:00<00:00,  4.24段/s]
+构建 FAISS 索引: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:01<00:00,  1.07s/次]
+FAISS index has been saved to /mnt/e/all-in-rag/learn/char3/output/index/faiss_index_store
+FAISS 相似度检索: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 15.28次/s]
+
+查询: 'FAISS是做什么的？'
+运行设备: cuda:0
+相似度最高的文档:
+- FAISS是一个用于高效相似性搜索和密集向量聚类的库。
+
+代码3，llamaindex向量索引
+(vllm_wsl) root@DESKTOP-H4LVG45:/mnt/e/all-in-rag# python /mnt/e/all-in-rag/learn/char3/code/03_llamaindex_vector.py
+[Embedding] 模型: /mnt/e/all-in-rag/model/bge_small_zh_v1.5 | device: cuda:0
+构建 LlamaIndex 索引: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  1.28次/s]
+LlamaIndex 索引已保存至: /mnt/e/all-in-rag/learn/char3/output/index/llamaindex_index_store
+
+代码4，milvus 多模态图文检索
+(vllm_wsl) root@DESKTOP-H4LVG45:/mnt/e/all-in-rag# python /mnt/e/all-in-rag/learn/char3/code/04_multi_milvus.py
+--> 正在初始化编码器和 Milvus 客户端...
+[GPU] 使用设备: cuda:0 | 显卡: NVIDIA GeForce RTX 3060 Laptop GPU | 显存: 6.0 GiB | 可见 GPU 数: 1
+[模型] 加载图像编码器: /mnt/e/all-in-rag/model/siglip2_base
+Using a slow image processor as `use_fast` is unset and a slow processor was saved with this model. `use_fast=True` will be the default behavior in v4.52, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+[模型] 加载文本编码器: /mnt/e/all-in-rag/model/bge_small_zh_v1.5
+[模型] 图像维度=768 文本维度=512 融合维度=1280
+--> Milvus 连接地址: http://localhost:19530
+
+--> 正在创建 Collection 'multimodal_demo'
+已删除已存在的 Collection: 'multimodal_demo'
+Schema 结构:
+{'auto_id': True, 'description': '多模态图文检索', 'fields': [{'name': 'id', 'description': '', 'type': <DataType.INT64: 5>, 'is_primary': True, 'auto_id': True}, {'name': 'vector', 'description': '', 'type': <DataType.FLOAT_VECTOR: 101>, 'params': {'dim': 1280}}, {'name': 'image_path', 'description': '', 'type': <DataType.VARCHAR: 21>, 'params': {'max_length': 512}}], 'enable_dynamic_field': False, 'enable_namespace': False}
+成功创建 Collection: 'multimodal_demo'
+
+--> 正在向 'multimodal_demo' 插入数据
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  1.62批/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  9.45批/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 19.51批/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  5.77批/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 21.48批/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 22.46批/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  3.64批/s]
+生成图像嵌入: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 7/7 [00:01<00:00,  5.31张/s]
+写入 Milvus (7 条): 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 28.16次/s]
+成功插入 7 条数据。
+
+--> 正在为 'multimodal_demo' 创建索引
+成功为向量字段创建 HNSW 索引。
+已加载 Collection 到内存中。
+
+--> 正在 'multimodal_demo' 中执行检索
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  4.15批/s]
+文本编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  2.85批/s]
+Milvus 向量检索: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  6.44次/s]
+检索结果:
+  Top 1: ID=470637818423286785, 距离=0.7071, 路径='/mnt/e/all-in-rag/data/C3/dragon/query.png'
+  Top 2: ID=470637818423286779, 距离=0.5979, 路径='/mnt/e/all-in-rag/data/C3/dragon/dragon02.png'
+  Top 3: ID=470637818423286783, 距离=0.5741, 路径='/mnt/e/all-in-rag/data/C3/dragon/dragon06.png'
+  Top 4: ID=470637818423286780, 距离=0.4986, 路径='/mnt/e/all-in-rag/data/C3/dragon/dragon03.png'
+  Top 5: ID=470637818423286782, 距离=0.4525, 路径='/mnt/e/all-in-rag/data/C3/dragon/dragon05.png'
+
+--> 正在可视化结果并清理资源
+结果图像已保存到: /mnt/e/all-in-rag/learn/char3/output/image/04_multi_milvus_search_result.png
+已从内存中释放 Collection: 'multimodal_demo'
+已删除 Collection: 'multimodal_demo'
+
+代码5，句子窗口检索
+(vllm_wsl) root@DESKTOP-H4LVG45:/mnt/e/all-in-rag# python /mnt/e/all-in-rag/learn/char3/code/05_sentence_window_retrieval.py
+[LLM] 模型: qwen3.7-flash | api_base: https://ws-f1h582syus7fdv03.cn-beijing.maas.aliyuncs.com/compatible-mode/v1 | temperature: 0.5
+[Embedding] 模型: /mnt/e/all-in-rag/model/bge_small_zh_v1.5 | device: cuda:0 | batch_size: 32
+--> 正在提取 PDF 文本...
+提取 PDF 文本: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 172/172 [00:06<00:00, 25.47页/s]
+[PDF] /mnt/e/all-in-rag/data/C3/pdf/IPCC_AR6_WGII_Chapter03.pdf 共 172 页，提取 1069453 字符
+构造了 1 个文档对象
+--> 正在切分句子窗口节点（CPU 操作）...
+句子窗口切分完成，共 11184 个节点
+句子窗口节点向量化: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 11184/11184 [00:11<00:00, 986.18条/s]
+[句子窗口] 索引就绪：11184 个节点，向量矩阵 (11184, 512)
+--> 正在切分常规分块节点（CPU 操作）...
+常规分块切分完成，共 1119 个节点
+常规分块节点向量化: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1119/1119 [00:03<00:00, 286.54条/s]
+[常规分块] 索引就绪：1119 个节点，向量矩阵 (1119, 512)
+======================================================================
+查询: What are the concerns surrounding the AMOC?
+
+两种检索 + LLM 回答:   0%|                                                                                                                                                                                        | 0/2 [00:00<?, ?次/s]--- 句子窗口检索结果 ---
+  [命中] score=0.9292 | 9.2.1.3 (Fox-Kemper et al., 2021) ‘Upper-ocean stratification will con...
+  [命中] score=0.9095 | WGI AR6 assessed that only the California Current system has undergone...
+  [命中] score=0.8889 | 9.2.1.3 (Fox-Kemper et al., 2021) Eastern boundary upwelling systems ‘...
+  [命中] score=0.8851 | Nevertheless, projected future annual cumulative upwelling wind change...
+  [命中] score=0.8058 | While no consistent pattern of contemporary changes in upwelling- favo...
+回答: Based on the provided context, the key concerns and uncertainties surrounding the AMOC include:
+
+* **Historical quantification uncertainty:** There is low confidence in reconstructing and modeling AMOC changes for the 20th century due to low agreement between quantitative reconstructed and simulated trends.
+* **Insufficient observational data:** Direct observational records since the mid-2000s remain too short to determine the relative contributions of internal variability, natural forcing, and anthropogenic forcing to AMOC changes.
+* **Projected future decline:** The AMOC is very likely/highly confident to decline over the 21st century across all SSP scenarios, though there is low confidence regarding the specific quantitative projections of this decline.
+* **Collapse risk:** Despite the projected long-term decline, it is assessed that the AMOC will not undergo an abrupt collapse before 2100.
+
+两种检索 + LLM 回答:  50%|████████████████████████████████████████████████████████████████████████████████████████                                                                                        | 1/2 [00:19<00:19, 19.36s/次]--- 常规分块检索结果 ---
+  [命中] score=0.8244 | While no consistent pattern of contemporary changes in upwelling- favo...
+  [命中] score=0.7992 | Direct observational records since the mid-2000s remain too short to d...
+  [命中] score=0.7773 | 9.2.1.3 (Fox-Kemper et al., 2021) Eastern boundary upwelling systems ‘...
+  [命中] score=0.7666 | Climate changes both the properties (top of wave; Sections 3.1–3.6) an...
+  [命中] score=0.7660 | 2.3.3, 9.6.1 (Fox-Kemper et al., 2021; Gulev et al., 2021) There will ...
+回答: 根据提供的上下文，围绕AMOC（大西洋经向翻转环流）的主要科学不确定性与未来预期（即相关关切）包括以下几点：
+
+1. **历史变化量化置信度低**：由于定量重建趋势与模型模拟趋势之间一致性较差，目前对AMOC在20世纪变化的量化存在低置信度。
+2. **归因分析受限**：自20世纪中叶以来的直接观测记录时间过短，尚不足以确定内部变率、自然强迫和人为强迫对AMOC变化的相对贡献。
+3. **预计长期减弱但定量预测不确定**：在所有SSP情景下，AMOC在整个21世纪极有可能持续下降，但对其具体下降幅度的定量预测置信度较低。
+4. **短期内无骤停风险**：尽管预计会减弱，但有高置信度表明AMOC在2100年之前不会发生突然的崩溃（abrupt collapse）。
+
+以上回答完全基于您提供的上下文信息。
+
+两种检索 + LLM 回答: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 2/2 [00:37<00:00, 18.88s/次]
+======================================================================
+查询: What are the impacts of coral bleaching on reef ecosystems?
+
+两种检索 + LLM 回答:   0%|                                                                                                                                                                                        | 0/2 [00:00<?, ?次/s]--- 句子窗口检索结果 ---
+  [命中] score=1.1567 | In the Arctic, rising temperatures are melting sea ice and reducing th...
+  [命中] score=1.1315 | SES: semi-enclosed sea; EBUS: eastern boundary upwelling system; CBC; ...
+  [命中] score=1.1046 | 3 388 Chapter  Oceans and Coastal Ecosystems and Their Services Usin...
+  [命中] score=1.0872 | Climate models project increases in the frequency of marine heatwaves ...
+  [命中] score=1.0790 | Stuart-Smith, R.D., C.J. Brown, D.M. Ceccarelli and G.J. Edgar, 2018: ...
+回答: 根据提供的上下文，珊瑚白化对礁生态系统的影响主要包括：
+- 导致礁生态系统退化，并使生态系统被藻类所主导。
+- 即使水温恢复到白化阈值以下，珊瑚重新生长也需要数十年时间。
+- 一旦越过临界点，其影响可能是长期的和/或不可逆的（以几十年或更长的时间尺度计算）。
+- 可能导致整个种群崩溃，进而引发局部灭绝。
+
+两种检索 + LLM 回答:  50%|████████████████████████████████████████████████████████████████████████████████████████                                                                                        | 1/2 [00:13<00:13, 13.33s/次]--- 常规分块检索结果 ---
+  [命中] score=1.1266 | Tipping points in ecological systems are linked to increasing impacts ...
+  [命中] score=1.1195 | The projected increase in the frequency, severity, duration and areal ...
+  [命中] score=1.1127 | Cultural ecosystem services may directly benefit from marine developme...
+  [命中] score=1.1056 | This allows policymakers and managers to address the specific actions ...
+  [命中] score=1.0970 | Only few coral reef areas show some resilience to global change driver...
+回答: 根据提供的上下文，珊瑚白化对珊瑚礁生态系统的影响主要包括以下几点：
+
+1. **生态系统退化与组成改变**：持续的暖水会导致热带珊瑚发生致命的“白化”，进而使珊瑚礁生态系统退化，并最终被藻类所主导。
+2. **恢复周期漫长且可能不可逆**：一旦珊瑚礁经历白化，即使水温回落到安全阈值以下，珊瑚也需要数十年时间才能重新生长。生态系统或种群可能长期停留在新状态，甚至导致局部灭绝。
+3. **生物多样性与栖息地减少**：为应对高温，珊瑚群落可能转向更耐热的种类，但这会以牺牲物种和栖息地多样性为代价。同时，珊瑚覆盖度和多样性的下降将直接导致当地珊瑚礁鱼类的物种丰富度降低。
+4. **物理结构侵蚀与服务功能衰退**：频繁的白化级海洋热浪会导致珊瑚礁开始侵蚀，并大幅削弱其为社会提供的关键生态服务，包括食物供给、海岸线防波保护以及旅游业支撑。
+5. **引发文化与心理连锁影响**：珊瑚白化与死亡已对依赖珊瑚礁的生态系统产生深远影响，不仅破坏了土著社区和当地居民的季节性捕捞等传统活动，还引发了游客和研究人员的“礁石悲伤”（reef grief）等心理健康问题。
+
+以上内容均严格依据您提供的上下文文本整理。
+
+两种检索 + LLM 回答: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 2/2 [00:38<00:00, 19.10s/次]
+
+代码6，递归检索
+(vllm_wsl) root@DESKTOP-H4LVG45:/mnt/e/all-in-rag# python /mnt/e/all-in-rag/learn/char3/code/06_recursive_retrieval.py
+/mnt/e/all-in-rag/learn/char3/code/06_recursive_retrieval.py:8: DeprecationWarning: llama-index-experimental is deprecated and no longer maintained. It will not receive any further updates.
+  from llama_index.experimental.query_engine import PandasQueryEngine
+[LLM] 模型: qwen3.7-flash | api_base: https://ws-f1h582syus7fdv03.cn-beijing.maas.aliyuncs.com/compatible-mode/v1 | temperature: 0.5
+[Embedding] 模型: /mnt/e/all-in-rag/model/bge_small_zh_v1.5 | device: cuda:0 | batch_size: 32
+INFO:sentence_transformers.base.model:Loading SentenceTransformer model from /mnt/e/all-in-rag/model/bge_small_zh_v1.5.
+Loading SentenceTransformer model from /mnt/e/all-in-rag/model/bge_small_zh_v1.5.
+[Embedding] 模型: /mnt/e/all-in-rag/model/bge_small_zh_v1.5 | device: cuda:0
+构建各工作表查询引擎: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 27/27 [00:00<00:00, 417.70表/s]
+构建摘要向量索引: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  1.28次/s]
+查询: 1994年评分人数最少的电影是哪一部？
+递归检索 + LLM 回答:   0%|                                                                                                                                                                                        | 0/1 [00:00<?, ?次/s]Retrieving with query id None: 1994年评分人数最少的电影是哪一部？
+Retrieved node with id, entering: 年份_1994
+Retrieving with query id 年份_1994: 1994年评分人数最少的电影是哪一部？
+INFO:httpx:HTTP Request: POST https://ws-f1h582syus7fdv03.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+HTTP Request: POST https://ws-f1h582syus7fdv03.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+> Pandas Instructions:
+```
+df.loc[df[df['年份'] == 1994]['评分人数'].idxmin(), '电影名称']
+```
+> Pandas Output: 燃情岁月
+Got response: 燃情岁月
+INFO:httpx:HTTP Request: POST https://ws-f1h582syus7fdv03.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+HTTP Request: POST https://ws-f1h582syus7fdv03.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+递归检索 + LLM 回答: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:30<00:00, 30.28s/次]
+回答: 《燃情岁月》
+
+代码7，递归检索v2
+(vllm_wsl) root@DESKTOP-H4LVG45:/mnt/e/all-in-rag# python /mnt/e/all-in-rag/learn/char3/code/07_recursive_retrieval_v2.py
+[LLM] 模型: qwen3.7-flash | api_base: https://ws-f1h582syus7fdv03.cn-beijing.maas.aliyuncs.com/compatible-mode/v1 | temperature: 0.5
+[Embedding] 模型: /mnt/e/all-in-rag/model/bge_small_zh_v1.5 | device: cuda:0 | batch_size: 32
+[Embedding] 模型: /mnt/e/all-in-rag/model/bge_small_zh_v1.5 | device: cuda:0
+加载并处理工作表: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 27/27 [00:00<00:00, 230.63表/s]
+数据加载和处理完成。
+
+构建摘要/内容索引: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 2/2 [00:00<00:00,  2.12个/s]
+摘要索引和内容索引构建完成。
+
+两步式检索 + LLM 回答:   0%|                                                                                                                                                                                      | 0/1 [00:00<?, ?次/s]--- 开始执行查询 ---
+查询: 1994年评分人数最少的电影是哪一部？
+
+第一步：在摘要索引中进行路由...
+路由结果：匹配到工作表 -> 年份_1994
+
+第二步：在内容索引中检索具体信息...
+--- 查询执行结束 ---
+
+两步式检索 + LLM 回答: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:06<00:00,  6.79s/次]
+最终回答: 1994年评分人数最少的电影是《燃情岁月》。
+
+代码龙类图像多模态检索
+(vllm_wsl) root@DESKTOP-H4LVG45:/mnt/e/all-in-rag# python /mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py
+--> 正在初始化数据集...
+加载了 6 张龙类图像
+--> 正在初始化混合多模态编码器...
+[GPU] 使用设备: cuda:0 | 显卡: NVIDIA GeForce RTX 3060 Laptop GPU | 显存: 6.0 GiB | 可见 GPU 数: 1
+[模型] 加载图像编码器: /mnt/e/all-in-rag/model/siglip2_base
+Using a slow image processor as `use_fast` is unset and a slow processor was saved with this model. `use_fast=True` will be the default behavior in v4.52, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+[模型] 加载文本编码器: /mnt/e/all-in-rag/model/bge_small_zh_v1.5
+[模型] 图像维度=768 文本维度=512 融合维度=1280
+文本密集向量维度: 512
+--> 正在连接到 Milvus: http://localhost:19530
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:219: PyMilvusDeprecationWarning: `connections.connect` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  connections.connect(uri=milvus_uri)
+--> 正在创建 Collection 'hybrid_multimodal_dragon_demo'
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  2.04批/s]
+文本编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  5.86批/s]
+多模态向量维度: 1280 | 文本密集向量维度: 512
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:250: PyMilvusDeprecationWarning: `Collection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  self.collection = Collection(
+--> Collection 创建成功
+--> 正在创建索引...
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:256: PyMilvusDeprecationWarning: `Collection.create_index` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  self.collection.create_index(
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:262: PyMilvusDeprecationWarning: `Collection.create_index` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  self.collection.create_index(
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:266: PyMilvusDeprecationWarning: `Collection.create_index` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  self.collection.create_index(
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:270: PyMilvusDeprecationWarning: `Collection.load` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  self.collection.load()
+--> Collection 'hybrid_multimodal_dragon_demo' 已加载到内存
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:274: PyMilvusDeprecationWarning: `Collection.is_empty` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  if not self.collection.is_empty:
+--> Collection 为空，开始插入数据...
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  5.28批/s]
+文本编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 17.58批/s]
+文本密集向量: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 49.58批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 1975.65条/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 16.38批/s]
+文本编码: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 174.67批/s]
+文本密集向量: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 171.42批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 3466.37条/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 25.41批/s]
+文本编码: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 177.43批/s]
+文本密集向量: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 116.24批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 2396.75条/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  5.78批/s]
+文本编码: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 183.77批/s]
+文本密集向量: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 160.84批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 3102.30条/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 18.97批/s]
+文本编码: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 111.18批/s]
+文本密集向量: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 102.34批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 3539.50条/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 19.95批/s]
+文本编码: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 179.44批/s]
+文本密集向量: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 146.23批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 3656.76条/s]
+生成向量嵌入: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 6/6 [00:00<00:00,  8.24张/s]
+写入 Milvus (6 条):   0%|                                                                                                                                                                                         | 0/1 [00:00<?, ?次/s]/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:300: PyMilvusDeprecationWarning: `Collection.insert` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  self.collection.insert([
+写入 Milvus (6 条): 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 38.54次/s]
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:306: PyMilvusDeprecationWarning: `Collection.flush` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  self.collection.flush()
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:307: PyMilvusDeprecationWarning: `Collection.num_entities` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  print(f"--> 数据插入完成，总数: {self.collection.num_entities}")
+--> 数据插入完成，总数: 6
+
+==================================================
+查询图像: /mnt/e/all-in-rag/data/C3/dragon/query.png
+查询文本: 悬崖上的巨龙
+==================================================
+对比四种检索模式:   0%|                                                                                                                                                                                         | 0/4 [00:00<?, ?模式/s]
+--- [MULTIMODAL] 搜索结果 ---
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  3.67批/s]
+文本编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  8.94批/s]
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:316: PyMilvusDeprecationWarning: `Collection.search` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.<00:00,  8.96批/s]
+  results = self.collection.search(
+1. 龙类图像 dragon02 (Score: 0.6667)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon02.png
+2. 龙类图像 dragon06 (Score: 0.6458)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon06.png
+3. 龙类图像 dragon03 (Score: 0.5983)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon03.png
+对比四种检索模式:  25%|████████████████████████████████████████████▎                                                                                                                                    | 1/4 [00:00<00:01,  2.46模式/s]
+--- [DENSE] 搜索结果 ---
+文本密集向量: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 109.38批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 4452.55条/s]
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:322: PyMilvusDeprecationWarning: `Collection.search` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.1 [00:00<?, ?条/s]
+  results = self.collection.search(
+1. 龙类图像 dragon03 (Score: 0.4914)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon03.png
+2. 龙类图像 dragon02 (Score: 0.4879)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon02.png
+3. 龙类图像 dragon04 (Score: 0.4878)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon04.png
+
+--- [SPARSE] 搜索结果 ---
+文本密集向量: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 40.18批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 5210.32条/s]
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:328: PyMilvusDeprecationWarning: `Collection.search` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.1 [00:00<?, ?条/s]
+  results = self.collection.search(
+1. 龙类图像 dragon02 (Score: 0.2000)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon02.png
+2. 龙类图像 dragon03 (Score: 0.2000)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon03.png
+3. 龙类图像 dragon04 (Score: 0.2000)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon04.png
+
+--- [HYBRID] 搜索结果 ---
+文本密集向量: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 57.39批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 3090.87条/s]
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:337: PyMilvusDeprecationWarning: `Collection.hybrid_search` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.0<?, ?条/s]
+  results = self.collection.hybrid_search(
+1. 龙类图像 dragon02 (Score: 0.0325)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon02.png
+2. 龙类图像 dragon03 (Score: 0.0325)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon03.png
+3. 龙类图像 dragon04 (Score: 0.0317)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon04.png
+对比四种检索模式: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 4/4 [00:00<00:00,  7.92模式/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  3.69批/s]
+文本编码: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 140.28批/s]
+MULTIMODAL 搜索结果已保存到: /mnt/e/all-in-rag/learn/char3/output/image/work_hybrid_multimodal_search_result.png                                                                                                  | 0/1 [00:00<?, ?批/s]
+文本密集向量: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 96.28批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 5184.55条/s]
+DENSE 搜索结果已保存到: /mnt/e/all-in-rag/learn/char3/output/image/work_hybrid_dense_search_result.png                                                                                                            | 0/1 [00:00<?, ?条/s]
+文本密集向量: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 146.18批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 6626.07条/s]
+SPARSE 搜索结果已保存到: /mnt/e/all-in-rag/learn/char3/output/image/work_hybrid_sparse_search_result.png                                                                                                          | 0/1 [00:00<?, ?条/s]
+文本密集向量: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 112.32批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 6150.01条/s]
+HYBRID 搜索结果已保存到: /mnt/e/all-in-rag/learn/char3/output/image/work_hybrid_hybrid_search_result.png                                                                                                          | 0/1 [00:00<?, ?条/s]
+可视化各模式结果: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 4/4 [00:01<00:00,  2.32模式/s]
+
+==================================================
+搜索模式分析:
+- MULTIMODAL: 结合图像和文本的多模态向量检索
+- DENSE: 基于语义的密集向量检索
+- SPARSE: 基于关键词的稀疏向量检索
+- HYBRID: 稀疏+密集向量 RRF 融合检索
+==================================================
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:385: PyMilvusDeprecationWarning: `Collection.release` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  self.collection.release()
+已从内存中释放 Collection: 'hybrid_multimodal_dragon_demo'
+已删除 Collection: 'hybrid_multimodal_dragon_demo'
+
+混合多模态检索
+(vllm_wsl) root@DESKTOP-H4LVG45:/mnt/e/all-in-rag# python /mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py
+--> 正在初始化数据集...
+加载了 6 张龙类图像
+--> 正在初始化混合多模态编码器...
+[GPU] 使用设备: cuda:0 | 显卡: NVIDIA GeForce RTX 3060 Laptop GPU | 显存: 6.0 GiB | 可见 GPU 数: 1
+[模型] 加载图像编码器: /mnt/e/all-in-rag/model/siglip2_base
+Using a slow image processor as `use_fast` is unset and a slow processor was saved with this model. `use_fast=True` will be the default behavior in v4.52, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+[模型] 加载文本编码器: /mnt/e/all-in-rag/model/bge_small_zh_v1.5
+[模型] 图像维度=768 文本维度=512 融合维度=1280
+文本密集向量维度: 512
+--> 正在连接到 Milvus: http://localhost:19530
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:219: PyMilvusDeprecationWarning: `connections.connect` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  connections.connect(uri=milvus_uri)
+--> 正在创建 Collection 'hybrid_multimodal_dragon_demo'
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  2.04批/s]
+文本编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  5.86批/s]
+多模态向量维度: 1280 | 文本密集向量维度: 512
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:250: PyMilvusDeprecationWarning: `Collection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  self.collection = Collection(
+--> Collection 创建成功
+--> 正在创建索引...
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:256: PyMilvusDeprecationWarning: `Collection.create_index` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  self.collection.create_index(
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:262: PyMilvusDeprecationWarning: `Collection.create_index` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  self.collection.create_index(
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:266: PyMilvusDeprecationWarning: `Collection.create_index` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  self.collection.create_index(
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:270: PyMilvusDeprecationWarning: `Collection.load` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  self.collection.load()
+--> Collection 'hybrid_multimodal_dragon_demo' 已加载到内存
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:274: PyMilvusDeprecationWarning: `Collection.is_empty` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  if not self.collection.is_empty:
+--> Collection 为空，开始插入数据...
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  5.28批/s]
+文本编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 17.58批/s]
+文本密集向量: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 49.58批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 1975.65条/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 16.38批/s]
+文本编码: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 174.67批/s]
+文本密集向量: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 171.42批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 3466.37条/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 25.41批/s]
+文本编码: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 177.43批/s]
+文本密集向量: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 116.24批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 2396.75条/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  5.78批/s]
+文本编码: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 183.77批/s]
+文本密集向量: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 160.84批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 3102.30条/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 18.97批/s]
+文本编码: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 111.18批/s]
+文本密集向量: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 102.34批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 3539.50条/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 19.95批/s]
+文本编码: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 179.44批/s]
+文本密集向量: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 146.23批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 3656.76条/s]
+生成向量嵌入: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 6/6 [00:00<00:00,  8.24张/s]
+写入 Milvus (6 条):   0%|                                                                                                                                                                                         | 0/1 [00:00<?, ?次/s]/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:300: PyMilvusDeprecationWarning: `Collection.insert` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  self.collection.insert([
+写入 Milvus (6 条): 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 38.54次/s]
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:306: PyMilvusDeprecationWarning: `Collection.flush` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  self.collection.flush()
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:307: PyMilvusDeprecationWarning: `Collection.num_entities` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  print(f"--> 数据插入完成，总数: {self.collection.num_entities}")
+--> 数据插入完成，总数: 6
+
+==================================================
+查询图像: /mnt/e/all-in-rag/data/C3/dragon/query.png
+查询文本: 悬崖上的巨龙
+==================================================
+对比四种检索模式:   0%|                                                                                                                                                                                         | 0/4 [00:00<?, ?模式/s]
+--- [MULTIMODAL] 搜索结果 ---
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  3.67批/s]
+文本编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  8.94批/s]
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:316: PyMilvusDeprecationWarning: `Collection.search` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.<00:00,  8.96批/s]
+  results = self.collection.search(
+1. 龙类图像 dragon02 (Score: 0.6667)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon02.png
+2. 龙类图像 dragon06 (Score: 0.6458)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon06.png
+3. 龙类图像 dragon03 (Score: 0.5983)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon03.png
+对比四种检索模式:  25%|████████████████████████████████████████████▎                                                                                                                                    | 1/4 [00:00<00:01,  2.46模式/s]
+--- [DENSE] 搜索结果 ---
+文本密集向量: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 109.38批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 4452.55条/s]
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:322: PyMilvusDeprecationWarning: `Collection.search` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.1 [00:00<?, ?条/s]
+  results = self.collection.search(
+1. 龙类图像 dragon03 (Score: 0.4914)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon03.png
+2. 龙类图像 dragon02 (Score: 0.4879)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon02.png
+3. 龙类图像 dragon04 (Score: 0.4878)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon04.png
+
+--- [SPARSE] 搜索结果 ---
+文本密集向量: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 40.18批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 5210.32条/s]
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:328: PyMilvusDeprecationWarning: `Collection.search` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.1 [00:00<?, ?条/s]
+  results = self.collection.search(
+1. 龙类图像 dragon02 (Score: 0.2000)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon02.png
+2. 龙类图像 dragon03 (Score: 0.2000)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon03.png
+3. 龙类图像 dragon04 (Score: 0.2000)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon04.png
+
+--- [HYBRID] 搜索结果 ---
+文本密集向量: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 57.39批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 3090.87条/s]
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:337: PyMilvusDeprecationWarning: `Collection.hybrid_search` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.0<?, ?条/s]
+  results = self.collection.hybrid_search(
+1. 龙类图像 dragon02 (Score: 0.0325)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon02.png
+2. 龙类图像 dragon03 (Score: 0.0325)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon03.png
+3. 龙类图像 dragon04 (Score: 0.0317)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon04.png
+对比四种检索模式: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 4/4 [00:00<00:00,  7.92模式/s]
+图像编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  3.69批/s]
+文本编码: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 140.28批/s]
+MULTIMODAL 搜索结果已保存到: /mnt/e/all-in-rag/learn/char3/output/image/work_hybrid_multimodal_search_result.png                                                                                                  | 0/1 [00:00<?, ?批/s]
+文本密集向量: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 96.28批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 5184.55条/s]
+DENSE 搜索结果已保存到: /mnt/e/all-in-rag/learn/char3/output/image/work_hybrid_dense_search_result.png                                                                                                            | 0/1 [00:00<?, ?条/s]
+文本密集向量: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 146.18批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 6626.07条/s]
+SPARSE 搜索结果已保存到: /mnt/e/all-in-rag/learn/char3/output/image/work_hybrid_sparse_search_result.png                                                                                                          | 0/1 [00:00<?, ?条/s]
+文本密集向量: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 112.32批/s]
+文本稀疏向量: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 6150.01条/s]
+HYBRID 搜索结果已保存到: /mnt/e/all-in-rag/learn/char3/output/image/work_hybrid_hybrid_search_result.png                                                                                                          | 0/1 [00:00<?, ?条/s]
+可视化各模式结果: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 4/4 [00:01<00:00,  2.32模式/s]
+
+==================================================
+搜索模式分析:
+- MULTIMODAL: 结合图像和文本的多模态向量检索
+- DENSE: 基于语义的密集向量检索
+- SPARSE: 基于关键词的稀疏向量检索
+- HYBRID: 稀疏+密集向量 RRF 融合检索
+==================================================
+/mnt/e/all-in-rag/learn/char3/code/work_hybrid_multimodal_search.py:385: PyMilvusDeprecationWarning: `Collection.release` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  self.collection.release()
+已从内存中释放 Collection: 'hybrid_multimodal_dragon_demo'
+已删除 Collection: 'hybrid_multimodal_dragon_demo'
