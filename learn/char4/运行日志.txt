@@ -1,0 +1,900 @@
+代码1，混合检索:BGE密集+稀疏+RRF
+(vllm_wsl) root@DESKTOP-H4LVG45:/mnt/e/all-in-rag# python /mnt/e/all-in-rag/learn/char4/code/01_hybrid_search.py
+--> 正在连接到 Milvus: http://localhost:19530
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search.py:37: PyMilvusDeprecationWarning: `connections.connect` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  connections.connect(uri=MILVUS_URI)
+[GPU] 使用设备: cuda | 显卡: NVIDIA GeForce RTX 3060 Laptop GPU | 显存: 6.0 GiB | 可见 GPU 数: 1
+--> 正在初始化本地 BGE 编码器...
+[Embedding] 模型: /mnt/e/all-in-rag/model/bge_small_zh_v1.5 | device: cuda | batch_size: 32
+/mnt/e/all-in-rag/learn/char4/code/model_manager.py:319: FutureWarning: The `get_sentence_embedding_dimension` method has been renamed to `get_embedding_dimension`.
+  self.dense_dim = int(self.model.get_sentence_embedding_dimension())
+--> 编码器初始化完成。密集向量维度: 512
+--> 正在创建 Collection 'dragon_hybrid_demo'...
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search.py:67: PyMilvusDeprecationWarning: `Collection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection = Collection(name=COLLECTION_NAME, schema=schema, consistency_level="Strong")
+--> Collection 创建成功。
+--> 正在为新集合创建索引...
+[Milvus] 客户端版本 2.6.18，稀疏索引参数: {'index_type': 'SPARSE_INVERTED_INDEX', 'metric_type': 'IP'}
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search.py:71: PyMilvusDeprecationWarning: `Collection.create_index` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection.create_index("sparse_vector", sparse_index_params("IP"))
+稀疏向量索引创建成功。
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search.py:73: PyMilvusDeprecationWarning: `Collection.create_index` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection.create_index("dense_vector", {"index_type": "AUTOINDEX", "metric_type": "IP"})
+密集向量索引创建成功。
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search.py:76: PyMilvusDeprecationWarning: `Collection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection = Collection(COLLECTION_NAME)
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search.py:79: PyMilvusDeprecationWarning: `Collection.load` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection.load()
+--> Collection 'dragon_hybrid_demo' 已加载到内存。
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search.py:82: PyMilvusDeprecationWarning: `Collection.is_empty` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  if collection.is_empty:
+--> Collection 为空，开始插入数据...
+--> 数据加载完成，共 6 条。
+--> 正在生成混合向量嵌入...
+稀疏词表统计: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 6/6 [00:00<00:00, 3202.17条/s]
+[稀疏] 词表大小: 475
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  1.14it/s]
+稀疏向量编码: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 6/6 [00:00<00:00, 15592.21条/s]
+--> 向量生成完成。
+--> 正在分批插入数据...
+写入 Milvus:   0%|                                                                                                                                                                                                          | 0/1 [00:00<?, ?批/s]/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search.py:111: PyMilvusDeprecationWarning: `Collection.insert` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection.insert(batch + [sparse_vectors[start:end], dense_vectors[start:end]])
+写入 Milvus: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 57.67批/s]
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search.py:112: PyMilvusDeprecationWarning: `Collection.flush` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection.flush()
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search.py:113: PyMilvusDeprecationWarning: `Collection.num_entities` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  print(f"--> 数据插入完成，总数: {collection.num_entities}")
+--> 数据插入完成，总数: 6
+[数据] 过滤类别: ['western_dragon', 'chinese_dragon', 'movie_character']（数据中共 6 类）
+
+==================== 开始混合搜索 ====================
+查询: '悬崖上的巨龙'
+过滤器: 'category in ["western_dragon", "chinese_dragon", "movie_character"]
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 14.53it/s]
+稀疏向量编码: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 14217.98条/s]
+
+=== 向量信息 ===
+密集向量维度: 512
+密集向量前5个元素: [ 0.01192141  0.00998748  0.05554362 -0.02210302 -0.03402784]
+密集向量范数: 1.0000
+
+稀疏向量非零元素数量: 10
+稀疏向量前5个非零元素:
+  - 索引: 1254, 值: 1.0000
+  - 索引: 8102, 值: 1.0000
+  - 索引: 5288, 值: 1.0000
+  - 索引: 9031, 值: 1.0000
+  - 索引: 546, 值: 1.0000
+
+稀疏向量密度: 0.10000000%
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search.py:155: PyMilvusDeprecationWarning: `Collection.search` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection.search([dense_vec.tolist()], "dense_vector", search_params, top_k,
+
+--- [单独] 密集向量搜索结果 ---
+1. 悬崖上的白龙 (Score: 0.7484)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon02.png
+    描述: 一头雄伟的白色巨龙栖息在悬崖边缘，背景是金色的云霞和远方的海岸。它拥有巨大的翅膀和优雅的身姿，是典型的西方奇幻生物。...
+2. 中华金龙 (Score: 0.4732)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon06.png
+    描述: 一条金色的中华龙在祥云间盘旋，它身形矫健，龙须飘逸，展现了东方神话中龙的威严与神圣。...
+3. 驯龙高手：无牙仔 (Score: 0.4454)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon05.png
+    描述: 在电影《驯龙高手》中，主角小嗝嗝骑着他的龙伙伴无牙仔在高空飞翔。他们飞向灿烂的太阳，下方是岛屿和海洋，画面充满了冒险与友谊。...
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search.py:160: PyMilvusDeprecationWarning: `Collection.search` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection.search([sparse_vec], "sparse_vector", search_params, top_k,
+
+--- [单独] 稀疏向量搜索结果 ---
+1. 悬崖上的白龙 (Score: 17.0000)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon02.png
+    描述: 一头雄伟的白色巨龙栖息在悬崖边缘，背景是金色的云霞和远方的海岸。它拥有巨大的翅膀和优雅的身姿，是典型的西方奇幻生物。...
+2. 中华金龙 (Score: 5.0000)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon06.png
+    描述: 一条金色的中华龙在祥云间盘旋，它身形矫健，龙须飘逸，展现了东方神话中龙的威严与神圣。...
+3. 驯龙高手：无牙仔 (Score: 4.0000)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon05.png
+    描述: 在电影《驯龙高手》中，主角小嗝嗝骑着他的龙伙伴无牙仔在高空飞翔。他们飞向灿烂的太阳，下方是岛屿和海洋，画面充满了冒险与友谊。...
+
+--- [混合] 稀疏+密集向量搜索结果 ---
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search.py:167: PyMilvusDeprecationWarning: `Collection.hybrid_search` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  results = collection.hybrid_search(
+
+--- [混合] RRF 融合结果 ---
+1. 悬崖上的白龙 (Score: 0.0328)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon02.png
+    描述: 一头雄伟的白色巨龙栖息在悬崖边缘，背景是金色的云霞和远方的海岸。它拥有巨大的翅膀和优雅的身姿，是典型的西方奇幻生物。...
+2. 中华金龙 (Score: 0.0323)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon06.png
+    描述: 一条金色的中华龙在祥云间盘旋，它身形矫健，龙须飘逸，展现了东方神话中龙的威严与神圣。...
+3. 驯龙高手：无牙仔 (Score: 0.0317)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon05.png
+    描述: 在电影《驯龙高手》中，主角小嗝嗝骑着他的龙伙伴无牙仔在高空飞翔。他们飞向灿烂的太阳，下方是岛屿和海洋，画面充满了冒险与友谊。...
+4. 霸王龙的怒吼 (Score: 0.0312)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon03.png
+    描述: 史前时代的霸王龙张开血盆大口，发出震天的怒吼。在它身后，几只翼龙在阴沉的天空中盘旋，展现了白垩纪的原始力量。...
+5. 奔跑的奶龙 (Score: 0.0308)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon04.png
+    描述: 一只Q版的黄色小恐龙，有着大大的绿色眼睛和友善的微笑。是一部动画中的角色，非常可爱。...
+已从内存中释放 Collection: 'dragon_hybrid_demo'
+已删除 Collection: 'dragon_hybrid_demo'
+
+
+代码2，混合检索v2：SigLIP密集+稀疏 +RRF
+(vllm_wsl) root@DESKTOP-H4LVG45:/mnt/e/all-in-rag# python /mnt/e/all-in-rag/learn/char4/code/01_hybrid_search_v2.py
+--> 正在连接到 Milvus: http://localhost:19530
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search_v2.py:37: PyMilvusDeprecationWarning: `connections.connect` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  connections.connect(uri=MILVUS_URI)
+[GPU] 使用设备: cuda | 显卡: NVIDIA GeForce RTX 3060 Laptop GPU | 显存: 6.0 GiB | 可见 GPU 数: 1
+--> 正在初始化本地 SigLIP 编码器...
+[模型] 加载 SigLIP: /mnt/e/all-in-rag/model/siglip2_base | device: cuda
+Using a slow image processor as `use_fast` is unset and a slow processor was saved with this model. `use_fast=True` will be the default behavior in v4.52, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+[模型] SigLIP 文本维度: 768
+--> 编码器初始化完成。密集向量维度: 768
+--> 正在创建 Collection 'dragon_siglip_demo'...
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search_v2.py:67: PyMilvusDeprecationWarning: `Collection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection = Collection(name=COLLECTION_NAME, schema=schema, consistency_level="Strong")
+--> Collection 创建成功。
+--> 正在为新集合创建索引...
+[Milvus] 客户端版本 2.6.18，稀疏索引参数: {'index_type': 'SPARSE_INVERTED_INDEX', 'metric_type': 'IP'}
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search_v2.py:71: PyMilvusDeprecationWarning: `Collection.create_index` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection.create_index("sparse_vector", sparse_index_params("IP"))
+稀疏向量索引创建成功。
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search_v2.py:73: PyMilvusDeprecationWarning: `Collection.create_index` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection.create_index("dense_vector", {"index_type": "AUTOINDEX", "metric_type": "IP"})
+密集向量索引创建成功。
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search_v2.py:76: PyMilvusDeprecationWarning: `Collection` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection = Collection(COLLECTION_NAME)
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search_v2.py:79: PyMilvusDeprecationWarning: `Collection.load` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection.load()
+--> Collection 'dragon_siglip_demo' 已加载到内存。
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search_v2.py:82: PyMilvusDeprecationWarning: `Collection.is_empty` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  if collection.is_empty:
+--> Collection 为空，开始插入数据...
+--> 数据加载完成，共 6 条。
+--> 正在生成混合向量嵌入...
+稀疏词表统计: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 6/6 [00:00<00:00, 274.83条/s]
+[稀疏] 词表大小: 475
+SigLIP 文本编码: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  2.00批/s]
+稀疏向量编码: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 6/6 [00:00<00:00, 7901.36条/s]
+--> 向量生成完成。
+--> 正在分批插入数据...
+写入 Milvus:   0%|                                                                                                                                                                                                          | 0/1 [00:00<?, ?批/s]/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search_v2.py:111: PyMilvusDeprecationWarning: `Collection.insert` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection.insert(batch + [sparse_vectors[start:end], dense_vectors[start:end]])
+写入 Milvus: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 17.69批/s]
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search_v2.py:112: PyMilvusDeprecationWarning: `Collection.flush` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection.flush()
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search_v2.py:113: PyMilvusDeprecationWarning: `Collection.num_entities` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  print(f"--> 数据插入完成，总数: {collection.num_entities}")
+--> 数据插入完成，总数: 6
+[数据] 过滤类别: ['western_dragon', 'chinese_dragon', 'movie_character']（数据中共 6 类）
+
+==================== 开始混合搜索 ====================
+查询: '悬崖上的巨龙'
+过滤器: 'category in ["western_dragon", "chinese_dragon", "movie_character"]
+SigLIP 文本编码: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 19.70批/s]
+稀疏向量编码: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 15307.68条/s]
+
+=== 向量信息 ===
+密集向量维度: 768
+密集向量前5个元素: [ 0.02180835  0.00548251 -0.0105568  -0.01294586  0.3434982 ]
+密集向量范数: 1.0000
+
+稀疏向量非零元素数量: 10
+稀疏向量前5个非零元素:
+  - 索引: 2448, 值: 1.0000
+  - 索引: 1811, 值: 1.0000
+  - 索引: 619, 值: 1.0000
+  - 索引: 198, 值: 1.0000
+  - 索引: 2504, 值: 1.0000
+
+稀疏向量密度: 0.10000000%
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search_v2.py:155: PyMilvusDeprecationWarning: `Collection.search` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection.search([dense_vec.tolist()], "dense_vector", search_params, top_k,
+
+--- [单独] 密集向量搜索结果 ---
+1. 悬崖上的白龙 (Score: 0.8724)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon02.png
+    描述: 一头雄伟的白色巨龙栖息在悬崖边缘，背景是金色的云霞和远方的海岸。它拥有巨大的翅膀和优雅的身姿，是典型的西方奇幻生物。...
+2. 中华金龙 (Score: 0.8646)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon06.png
+    描述: 一条金色的中华龙在祥云间盘旋，它身形矫健，龙须飘逸，展现了东方神话中龙的威严与神圣。...
+3. 驯龙高手：无牙仔 (Score: 0.7391)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon05.png
+    描述: 在电影《驯龙高手》中，主角小嗝嗝骑着他的龙伙伴无牙仔在高空飞翔。他们飞向灿烂的太阳，下方是岛屿和海洋，画面充满了冒险与友谊。...
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search_v2.py:160: PyMilvusDeprecationWarning: `Collection.search` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  collection.search([sparse_vec], "sparse_vector", search_params, top_k,
+
+--- [单独] 稀疏向量搜索结果 ---
+1. 悬崖上的白龙 (Score: 17.0000)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon02.png
+    描述: 一头雄伟的白色巨龙栖息在悬崖边缘，背景是金色的云霞和远方的海岸。它拥有巨大的翅膀和优雅的身姿，是典型的西方奇幻生物。...
+2. 中华金龙 (Score: 5.0000)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon06.png
+    描述: 一条金色的中华龙在祥云间盘旋，它身形矫健，龙须飘逸，展现了东方神话中龙的威严与神圣。...
+3. 驯龙高手：无牙仔 (Score: 4.0000)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon05.png
+    描述: 在电影《驯龙高手》中，主角小嗝嗝骑着他的龙伙伴无牙仔在高空飞翔。他们飞向灿烂的太阳，下方是岛屿和海洋，画面充满了冒险与友谊。...
+
+--- [混合] 稀疏+密集向量搜索结果 ---
+/mnt/e/all-in-rag/learn/char4/code/01_hybrid_search_v2.py:167: PyMilvusDeprecationWarning: `Collection.hybrid_search` is an ORM-style PyMilvus API and will be removed in PyMilvus 3.1. Use `MilvusClient` instead.
+  results = collection.hybrid_search(
+
+--- [混合] RRF 融合结果 ---
+1. 悬崖上的白龙 (Score: 0.0328)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon02.png
+    描述: 一头雄伟的白色巨龙栖息在悬崖边缘，背景是金色的云霞和远方的海岸。它拥有巨大的翅膀和优雅的身姿，是典型的西方奇幻生物。...
+2. 中华金龙 (Score: 0.0323)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon06.png
+    描述: 一条金色的中华龙在祥云间盘旋，它身形矫健，龙须飘逸，展现了东方神话中龙的威严与神圣。...
+3. 奔跑的奶龙 (Score: 0.0313)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon04.png
+    描述: 一只Q版的黄色小恐龙，有着大大的绿色眼睛和友善的微笑。是一部动画中的角色，非常可爱。...
+4. 驯龙高手：无牙仔 (Score: 0.0313)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon05.png
+    描述: 在电影《驯龙高手》中，主角小嗝嗝骑着他的龙伙伴无牙仔在高空飞翔。他们飞向灿烂的太阳，下方是岛屿和海洋，画面充满了冒险与友谊。...
+5. 霸王龙的怒吼 (Score: 0.0312)
+    路径: /mnt/e/all-in-rag/data/C3/dragon/dragon03.png
+    描述: 史前时代的霸王龙张开血盆大口，发出震天的怒吼。在它身后，几只翼龙在阴沉的天空中盘旋，展现了白垩纪的原始力量。...
+已从内存中释放 Collection: 'dragon_siglip_demo'
+已删除 Collection: 'dragon_siglip_demo'
+
+代码3，自查询检索器：自然语言 → 元数据过滤
+(vllm_wsl) root@DESKTOP-H4LVG45:/mnt/e/all-in-rag# python /mnt/e/all-in-rag/learn/char4/code/02_text_to_metadata_filter.py
+加载 B 站视频: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 3/3 [00:00<00:00,  9.02个/s]
+[Embedding] 模型: /mnt/e/all-in-rag/model/bge_small_zh_v1.5 | device: cuda | batch_size: 32
+INFO:sentence_transformers.base.model:Loading SentenceTransformer model from /mnt/e/all-in-rag/model/bge_small_zh_v1.5.
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  1.38it/s]
+Chroma 索引已保存到: /mnt/e/all-in-rag/learn/char4/output/index/chroma_db_metadata_filter
+[LLM] 模型: qwen3.7-flash（接口配置从环境变量读取，不回显）
+自查询检索:   0%|                                                                                                                                                                                                           | 0/2 [00:00<?, ?条/s]
+--- 查询: '时间最短的视频' ---
+INFO:httpx:HTTP Request: POST https://ws-f1h582syus7fdv03.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:langchain_classic.retrievers.self_query.base:Generated Query: query='short' filter=None limit=None
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  6.22it/s]
+标题: 《吴恩达 x OpenAI Prompt课程》【专业翻译，配套代码笔记】02.Prompt 的构建原则██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  6.23it/s]
+作者: 二次元的Datawhale
+观看次数: 22929
+时长: 1063秒
+==================================================
+标题: 《吴恩达 x OpenAI Prompt课程》【专业翻译，配套代码笔记】01.课程介绍
+作者: 二次元的Datawhale
+观看次数: 54106
+时长: 390秒
+==================================================
+标题: 《吴恩达 x OpenAI Prompt课程》【专业翻译，配套代码笔记】03.Prompt如何迭代优化
+作者: 二次元的Datawhale
+观看次数: 8885
+时长: 806秒
+==================================================
+标题: 《吴恩达 x OpenAI Prompt课程》【专业翻译，配套代码笔记】01.课程介绍
+作者: 二次元的Datawhale
+观看次数: 54106
+时长: 390秒
+==================================================
+自查询检索:  50%|█████████████████████████████████████████████████████████████████████████████████████████████████▌                                                                                                 | 1/2 [00:21<00:21, 21.45s/条]
+--- 查询: '时长大于600秒的视频' ---
+INFO:httpx:HTTP Request: POST https://ws-f1h582syus7fdv03.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:langchain_classic.retrievers.self_query.base:Generated Query: query=' ' filter=Comparison(comparator=<Comparator.GT: 'gt'>, attribute='length', value=600) limit=None
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 84.64it/s]
+标题: 《吴恩达 x OpenAI Prompt课程》【专业翻译，配套代码笔记】02.Prompt 的构建原则                                                                                                                                          | 0/1 [00:00<?, ?it/s]
+作者: 二次元的Datawhale
+观看次数: 22929
+时长: 1063秒
+==================================================
+标题: 《吴恩达 x OpenAI Prompt课程》【专业翻译，配套代码笔记】03.Prompt如何迭代优化
+作者: 二次元的Datawhale
+观看次数: 8885
+时长: 806秒
+==================================================
+标题: 《吴恩达 x OpenAI Prompt课程》【专业翻译，配套代码笔记】03.Prompt如何迭代优化
+作者: 二次元的Datawhale
+观看次数: 8885
+时长: 806秒
+==================================================
+标题: 《吴恩达 x OpenAI Prompt课程》【专业翻译，配套代码笔记】03.Prompt如何迭代优化
+作者: 二次元的Datawhale
+观看次数: 8885
+时长: 806秒
+==================================================
+自查询检索: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 2/2 [00:37<00:00, 18.58s/条]
+
+
+代码4，Text2SQL框架
+(vllm_wsl) root@DESKTOP-H4LVG45:/mnt/e/all-in-rag# python /mnt/e/all-in-rag/learn/char4/code/03_text2sql_demo.py
+=== Text2SQL 框架演示 ===
+
+[LLM] 模型: qwen3.7-flash（接口配置从环境变量读取，不回显）
+创建演示数据库...
+演示数据库已创建: /mnt/e/all-in-rag/learn/char4/output/db/text2sql_demo.db
+初始化 Text2SQL 代理...
+[GPU] 使用设备: cuda | 显卡: NVIDIA GeForce RTX 3060 Laptop GPU | 显存: 6.0 GiB | 可见 GPU 数: 1
+[Embedding] 模型: /mnt/e/all-in-rag/model/bge_small_zh_v1.5 | device: cuda | batch_size: 32
+/mnt/e/all-in-rag/learn/char4/code/model_manager.py:329: FutureWarning: The `get_sentence_embedding_dimension` method has been renamed to `get_embedding_dimension`.
+  self.dense_dim = int(self.model.get_sentence_embedding_dimension())
+[LLM] 模型: qwen3.7-flash（接口配置从环境变量读取，不回显）
+连接数据库...
+成功连接到数据库: /mnt/e/all-in-rag/learn/char4/output/db/text2sql_demo.db
+加载知识库...
+知识库数据加载完成
+知识库加载成功!
+
+开始运行演示查询...
+
+Text2SQL 演示查询:   0%|                                                                                                                                                                                                    | 0/6 [00:00<?, ?条/s]
+问题 1: 查询所有用户的姓名和邮箱
+------------------------------------------------------------
+
+=== 处理查询: 查询所有用户的姓名和邮箱 ===
+检索知识库...
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  1.69it/s]
+检索到 0 条相关信息█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  1.70it/s]
+生成SQL...
+生成的SQL: SELECT name, email FROM users;
+执行SQL (尝试 1/3)...                                                                                                                                                                                                       | 0/3 [00:00<?, ?次/s]
+SQL执行成功!
+SQL 执行/重试: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 3/3 [00:00<00:00, 1043.71次/s]
+成功! SQL: SELECT name, email FROM users;
+返回 5 行数据
+  1. name: 张三 | email: zhangsan@email.com
+  2. name: 李四 | email: lisi@email.com
+  ... 还有 3 行
+Text2SQL 演示查询:  17%|███████████████████████████████▎                                                                                                                                                            | 1/6 [00:13<01:08, 13.67s/条]
+问题 2: 年龄大于30的用户有哪些
+------------------------------------------------------------
+
+=== 处理查询: 年龄大于30的用户有哪些 ===
+检索知识库...
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 77.75it/s]
+检索到 0 条相关信息                                                                                                                                                                                                         | 0/1 [00:00<?, ?it/s]
+生成SQL...
+生成的SQL: SELECT * FROM users WHERE age > 30;
+执行SQL (尝试 1/3)...                                                                                                                                                                                                       | 0/3 [00:00<?, ?次/s]
+SQL执行成功!
+SQL 执行/重试: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 3/3 [00:00<00:00, 1643.54次/s]
+成功! SQL: SELECT * FROM users WHERE age > 30;
+返回 2 行数据
+  1. id: 2 | name: 李四 | email: lisi@email.com | age: 32 | city: 上海
+  2. id: 4 | name: 赵六 | email: zhaoliu@email.com | age: 35 | city: 深圳
+Text2SQL 演示查询:  33%|██████████████████████████████████████████████████████████████▋                                                                                                                             | 2/6 [00:27<00:54, 13.70s/条]
+问题 3: 哪些产品的库存少于50
+------------------------------------------------------------
+
+=== 处理查询: 哪些产品的库存少于50 ===
+检索知识库...
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  4.51it/s]
+检索到 0 条相关信息█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  4.51it/s]
+生成SQL...
+生成的SQL: SELECT product_name FROM products WHERE inventory < 50;
+执行SQL (尝试 1/3)...                                                                                                                                                                                                       | 0/3 [00:00<?, ?次/s]
+SQL执行失败: no such column: product_name
+尝试修复SQL...
+修复后的SQL: SELECT name FROM products WHERE inventory < 50;
+执行SQL (尝试 2/3)...███████████████████████████████████████████████████████████████                                                                                                                                | 1/3 [00:23<00:47, 23.80s/次]
+SQL执行失败: no such column: inventory
+尝试修复SQL...
+修复后的SQL: SELECT name FROM products WHERE stock < 50;
+执行SQL (尝试 3/3)...███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████                                                                | 2/3 [00:40<00:19, 19.44s/次]
+SQL执行成功!
+SQL 执行/重试: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 3/3 [00:40<00:00, 13.40s/次]
+成功! SQL: SELECT name FROM products WHERE stock < 50;
+返回 3 行数据
+  1. name: MacBook Pro
+  2. name: 办公椅
+  ... 还有 1 行
+Text2SQL 演示查询:  50%|██████████████████████████████████████████████████████████████████████████████████████████████                                                                                              | 3/6 [01:24<01:40, 33.52s/条]
+问题 4: 查询来自北京的用户的所有订单
+------------------------------------------------------------
+
+=== 处理查询: 查询来自北京的用户的所有订单 ===
+检索知识库...
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 21.92it/s]
+检索到 0 条相关信息                                                                                                                                                                                                         | 0/1 [00:00<?, ?it/s]
+生成SQL...
+生成的SQL: SELECT o.*
+FROM orders o
+JOIN users u ON o.user_id = u.id
+WHERE u.city = '北京';
+执行SQL (尝试 1/3)...                                                                                                                                                                                                       | 0/3 [00:00<?, ?次/s]
+SQL执行成功!
+SQL 执行/重试: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 3/3 [00:00<00:00, 1678.62次/s]
+成功! SQL: SELECT o.*
+FROM orders o
+JOIN users u ON o.user_id = u.id
+WHERE u.city = '北京';
+返回 2 行数据
+  1. id: 1 | user_id: 1 | product_id: 1 | quantity: 1 | order_date: 2024-01-15 | total_price: 7999.0
+  2. id: 4 | user_id: 1 | product_id: 2 | quantity: 1 | order_date: 2024-01-18 | total_price: 12999.0
+Text2SQL 演示查询:  67%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████▎                                                              | 4/6 [01:43<00:55, 27.91s/条]
+问题 5: 统计每个城市的用户数量
+------------------------------------------------------------
+
+=== 处理查询: 统计每个城市的用户数量 ===
+检索知识库...
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 30.69it/s]
+检索到 0 条相关信息                                                                                                                                                                                                         | 0/1 [00:00<?, ?it/s]
+生成SQL...
+生成的SQL: SELECT city, COUNT(*) AS user_count FROM users GROUP BY city;
+执行SQL (尝试 1/3)...                                                                                                                                                                                                       | 0/3 [00:00<?, ?次/s]
+SQL执行成功!
+SQL 执行/重试: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 3/3 [00:00<00:00, 1851.24次/s]
+成功! SQL: SELECT city, COUNT(*) AS user_count FROM users GROUP BY city;
+返回 5 行数据
+  1. city: 上海 | user_count: 1
+  2. city: 北京 | user_count: 1
+  ... 还有 3 行
+Text2SQL 演示查询:  83%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████▋                               | 5/6 [01:59<00:23, 23.56s/条]
+问题 6: 查询价格在500-8000之间的产品
+------------------------------------------------------------
+
+=== 处理查询: 查询价格在500-8000之间的产品 ===
+检索知识库...
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 26.75it/s]
+检索到 0 条相关信息                                                                                                                                                                                                         | 0/1 [00:00<?, ?it/s]
+生成SQL...
+生成的SQL: SELECT * FROM products WHERE price BETWEEN 500 AND 8000;
+执行SQL (尝试 1/3)...                                                                                                                                                                                                       | 0/3 [00:00<?, ?次/s]
+SQL执行成功!
+SQL 执行/重试: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 3/3 [00:00<00:00, 1735.10次/s]
+成功! SQL: SELECT * FROM products WHERE price BETWEEN 500 AND 8000;
+返回 4 行数据
+  1. id: 1 | name: iPhone 15 | category: 电子产品 | price: 7999.0 | stock: 50
+  2. id: 3 | name: Nike运动鞋 | category: 服装 | price: 599.0 | stock: 100
+  ... 还有 2 行
+Text2SQL 演示查询: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 6/6 [02:17<00:00, 22.89s/条]
+
+完成: 6/6 条查询成功
+
+清理资源...
+数据库连接已关闭
+知识库已清理
+已删除演示数据库: /mnt/e/all-in-rag/learn/char4/output/db/text2sql_demo.db
+
+代码5，Text2SQL知识库版
+lm_wsl) root@DESKTOP-H4LVG45:/mnt/e/all-in-rag# python /mnt/e/all-in-rag/learn/char4/code/03_text2sql_demo_v2.py
+[GPU] 使用设备: cuda | 显卡: NVIDIA GeForce RTX 3060 Laptop GPU | 显存: 6.0 GiB | 可见 GPU 数: 1
+[Embedding] 模型: /mnt/e/all-in-rag/model/bge_small_zh_v1.5 | device: cuda | batch_size: 32
+/mnt/e/all-in-rag/learn/char4/code/model_manager.py:329: FutureWarning: The `get_sentence_embedding_dimension` method has been renamed to `get_embedding_dimension`.
+  self.dense_dim = int(self.model.get_sentence_embedding_dimension())
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  1.79it/s]
+向量维度: (2, 512)
+SQL 演示:   0%|                                                                                                                                                                                                             | 0/3 [00:00<?, ?条/s]
+问题 1: 查询所有用户
+----------------------------------------
+SQL: SELECT * FROM users
+返回 3 行数据
+  1. (1, '张三', 25, '北京')
+  2. (2, '李四', 32, '上海')
+  ... 还有 1 行
+
+问题 2: 年龄大于30的用户
+----------------------------------------
+SQL: SELECT * FROM users WHERE age > 30
+返回 2 行数据
+  1. (2, '李四', 32, '上海')
+  2. (3, '王五', 35, '深圳')
+
+问题 3: 统计用户总数
+----------------------------------------
+SQL: SELECT COUNT(*) FROM users
+返回 1 行数据
+  1. (3,)
+SQL 演示: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 3/3 [00:00<00:00, 649.88条/s]
+
+代码6，LLM生成排序指令+代码侧安全排序
+(vllm_wsl) root@DESKTOP-H4LVG45:/mnt/e/all-in-rag# python /mnt/e/all-in-rag/learn/char4/code/04_text_to_metadata_filter_v2.py
+加载 B 站视频: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 3/3 [00:00<00:00,  7.69个/s]
+[Embedding] 模型: /mnt/e/all-in-rag/model/bge_small_zh_v1.5 | device: cuda | batch_size: 32
+INFO:sentence_transformers.base.model:Loading SentenceTransformer model from /mnt/e/all-in-rag/model/bge_small_zh_v1.5.
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  1.34it/s]
+Chroma 索引已保存到: /mnt/e/all-in-rag/learn/char4/output/index/chroma_db_metadata_filter_v2
+[LLM] 模型: qwen3.7-flash（接口配置从环境变量读取，不回显）
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 42.03it/s]
+排序指令检索:   0%|                                                                                                                                                                                                     | 0/2 [00:00<?, ?条/s]
+--- 原始查询: '时间最短的视频' ---
+INFO:httpx:HTTP Request: POST https://ws-f1h582syus7fdv03.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+--- 生成的排序指令: {'sort_by': 'length', 'order': 'asc'} ---
+标题: 《吴恩达 x OpenAI Prompt课程》【专业翻译，配套代码笔记】01.课程介绍
+作者: 二次元的Datawhale
+观看次数: 54106
+时长: 390秒
+==================================================
+排序指令检索:  50%|██████████████████████████████████████████████████████████████████████████████████████████████▌                                                                                              | 1/2 [00:05<00:05,  5.07s/条]
+--- 原始查询: '播放量最高的视频' ---
+INFO:httpx:HTTP Request: POST https://ws-f1h582syus7fdv03.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+--- 生成的排序指令: {'sort_by': 'view_count', 'order': 'desc'} ---
+标题: 《吴恩达 x OpenAI Prompt课程》【专业翻译，配套代码笔记】01.课程介绍
+作者: 二次元的Datawhale
+观看次数: 54106
+时长: 390秒
+==================================================
+排序指令检索: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 2/2 [00:09<00:00,  4.60s/条]
+
+代码7，LLM路由测试
+(vllm_wsl) root@DESKTOP-H4LVG45:/mnt/e/all-in-rag# python /mnt/e/all-in-rag/learn/char4/code/05_llm_based_routing.py
+[LLM] 模型: qwen3.7-flash（接口配置从环境变量读取，不回显）
+完整的路由链创建成功。
+
+LLM 路由演示:   0%|                                                                                                                                                                                                     | 0/3 [00:00<?, ?条/s]
+--- 问题 1: 麻婆豆腐怎么做？ ---
+路由决策: 川菜
+回答: 你好！我是做川菜的。麻婆豆腐这道菜，在川菜体系里属于“家常味型”的巅峰之作，讲究的是**“麻、辣、烫、香、酥、嫩、鲜、活”**八字诀。正宗做法不在用料多寡，而在火候分寸与调味逻辑。下面我把传统馆子的标准流程拆解给你，按此操作，保你做出地道川味。
+
+---
+### 📏 精准配料表（2-3人份）
+| 类别 | 食材 | 用量 | 备注 |
+|------|------|------|------|
+| 主料 | 嫩豆腐（或中嫩） | 500g | 忌用老豆腐，否则发硬 |
+|      | 牛绞肉（传统用牛肉） | 80g | 猪肉亦可，但牛肉更“酥香” |
+| 调料 | 郫县豆瓣酱（永川/鹃城牌） | 1.5汤匙（约25g） | **必须剁细** |
+|      | 永川豆豉 | 1茶匙（约5g） | 略剁碎，增复合发酵香 |
+|      | 辣椒面 | 1汤匙 | 二荆条（香）+朝天椒（辣）3:1混合 |
+|      | 花椒粉 | 1茶匙 | **必须现焙现磨**，忌用市售成品 |
+|      | 姜末、蒜末 | 各1汤匙 | 蒜可略多于姜 |
+|      | 葱花 | 适量 | 青葱白段+绿段分开用 |
+| 辅料 | 熟菜籽油 | 3汤匙 | 川菜灵魂油，生味需熬熟 |
+|      | 高汤或清水 | 300ml | 高汤更佳，清水需加少许盐提底味 |
+|      | 生抽 | ½汤匙 | 仅调色提鲜，不可多 |
+|      | 白糖 | ¼茶匙 | 提鲜不显甜，过量则破味 |
+|      | 水淀粉 | 红薯淀粉+水 1:1.5 | 分两次使用，浓度适中 |
+
+---
+### 🔪 标准操作流程（附技法要点）
+
+#### 1️⃣ 豆腐预处理：去腥定型
+- 豆腐切2cm见方块。锅中加水+少许盐（约3g）烧开，下豆腐**焯水1分钟**，捞出沥干。
+- ✅ **原理**：盐水焯烫可逼出豆腥气，同时让豆腐蛋白微凝，烧制时不易碎烂。
+
+#### 2️⃣ 煵酥肉末：造“酥”字根基
+- 热锅下菜籽油，中火倒入牛绞肉，**耐心煸炒至水分收干、肉粒微焦吐油**（约5-6分钟），盛出备用。
+- ✅ **技法**：川菜称此步为“煵”（nǎn），非普通翻炒。肉末必须干香酥脆，否则成“湿肉泥”。
+
+#### 3️⃣ 炒制底料：出红油、定味型
+- 原锅留底油，**转小火**下剁细的郫县豆瓣酱，慢煵2分钟至油色红亮、酱香溢出。
+- 下豆豉、姜蒜末、辣椒面，继续小火炒匀出香（约1分钟）。
+- ⚠️ **关键**：豆瓣酱含糖含盐，火候过猛必糊发苦。必须“小火慢煵”，这是红油与复合香气的来源。
+
+#### 4️⃣ 烧制入味：保“嫩”与“烫”
+- 倒入高汤/清水，加生抽、白糖，大火烧开。
+- 将豆腐**沿锅边轻轻滑入**，用勺背贴锅底**单向推匀**（严禁翻搅）。
+- 中火烧3-4分钟，让豆腐吸饱汤汁。
+
+#### 5️⃣ 分次勾芡：锁汁不结块
+- **第一次芡**：倒1/3水淀粉，轻推至汤汁微稠。
+- **第二次芡**：倒剩余2/3，待表面泛起细密油泡时停火。
+- ✅ **原理**：分两次勾芡使淀粉充分糊化，酱汁能“紧包”豆腐而不流汤、不胶黏。
+
+#### 6️⃣ 出锅点睛：落“麻”与“活”
+- 撒入煵好的酥肉末、葱花（先撒葱白段同烧，葱绿段出锅前撒）。
+- **均匀撒上现焙花椒粉**，立即盖盖焖10秒激香，端上桌。
+- ✅ **检验标准**：上桌时碗内汤汁仍持续冒小泡，筷子夹起豆腐不断裂，入口先辣后麻、肉酥豆嫩。
+
+---
+### 🌶️ 川菜大厨的私房叮嘱
+1. **油的选择**：务必用熟菜籽油。生菜籽油有青草味，需在锅中烧至冒青烟后晾凉再用，或提前熬熟。现代可用菜籽油+少量猪油混合，更润香。
+2. **花椒处理**：干花椒冷锅小火焙至微黄出香，放凉后用石臼捣碎（忌用料理机打粉，易发热失香）。
+3. **糖的定位**：仅用于中和豆瓣的咸涩、托出鲜味，舌尖应尝不出甜感。若偏甜，说明豆瓣未煵透或糖量超标。
+4. **禁用之物**：传统做法不加味精、鸡精、酱油（除生抽外）、蚝油。鲜味来自豆瓣发酵、豆豉酯香与肉臊脂香的自然融合。
+5. **“活”字诀**：指豆腐在碗中微微颤动、热气蒸腾的状态。需用厚壁陶碗或铁锅盛装，保温性差的不锈钢碗会破“烫”字。
+
+---
+川菜讲究“一菜一格，百菜百味”。麻婆豆腐看似家常，实则对火候、刀工、调味节奏要求极严。按此法操作，你能还原上世纪成都老字号“陈麻婆豆腐”的本味。若在实际操作中遇到具体环节（如勾芡时机、豆瓣品牌选择），可随时告诉我，我帮你微调。开火吧，灶台见真章！
+LLM 路由演示:  33%|███████████████████████████████████████████████████████████████                                                                                                                              | 1/3 [00:46<01:33, 46.64s/条]
+--- 问题 2: 白切鸡的正宗做法是什么？ ---
+路由决策: 粤菜
+回答: 你好。我是做粤菜三十多年的老厨。白切鸡在广府菜里被称为“百菜之首”，看似清水一锅、不加修饰，实则最考功夫的是**选材、火候与节奏**。正宗的广府白切鸡，讲究“皮爽肉滑、骨边微红、原汁原味”。下面我把传统酒楼与家传的完整做法拆解给你，按步骤来，不出错。
+
+---
+### 🐔 一、选鸡：定成败的第一步
+- **品种**：首选散养清远麻鸡或海南文昌鸡，其次可选三黄走地鸡。务必避开速成白羽鸡。
+- **规格**：净重1.5～1.8公斤最佳。太嫩则骨软无香，太老则肌纤维粗硬失滑。
+- **处理**：现宰现烹为上。放血干净后去内脏，用清水快速漂洗腹腔血污即可，**切忌反复搓洗**，以免流失天然风味物质。沥干备用。
+
+---
+### 🔥 二、浸鸡：火候是灵魂
+> 广府行话：“白切鸡是‘浸’出来的，不是‘煮’出来的。”
+
+1. **备锅加水**：用深口厚底锅（砂锅或不锈钢汤桶），注入足量冷水，水量需能完全淹没鸡身。水中仅放3片老姜、2段葱白，**不加盐、不加料酒、不加任何香料**。
+2. **三提三放**：冷水下鸡，大火烧至微沸（约90℃，水面冒“虾眼泡”）。此时用长筷或铁钩夹住鸡颈，将鸡身浸入热汤3秒，提起沥干10秒，重复三次。此法使鸡皮均匀受热收缩，形成紧实透亮的“玻璃皮”。
+3. **恒温焖浸**：三提后，将整鸡完全没入汤中，盖上锅盖，转最小火保持水面微动不翻滚。浸制时间：
+   - 1.5kg左右：15分钟
+   - 1.8kg左右：18分钟
+   - 中途**严禁开盖、翻动、添冷水**。
+4. **验熟**：时间到，用竹签扎入鸡腿最厚处，拔出后流出清澈汁水（非血水）即熟。若汁微浊，再闭火焖2分钟。
+
+---
+### ❄️ 三、过冷河：皮爽肉紧的关键
+- 捞出后立即投入**冰水混合物**（冰块:常水≈1:3）中浸泡10～15分钟。水温需降至10℃以下。
+- 此步叫“过冷河”，利用热胀冷缩使鸡皮胶原蛋白收紧，肉质纤维定型，达到“皮脆肉弹”的口感。
+- 捞出后挂起或用风扇吹干表面水分，静置5分钟再斩件，锁住内部汁水。
+
+---
+### 🥢 四、斩件与蘸料：不抢本味
+- **刀工**：沿关节下刀，顺骨理劈开，避免碎骨刺肉。斩好后摆盘可垫生菜叶吸油。
+- **蘸料**（二选一或搭配）：
+  1. **姜葱蓉**：嫩姜去皮剁成细茸，加少许盐抓出姜汁；青葱白切碎。两者混合，淋一勺滚油激香，滴3滴芝麻油、5滴生抽拌匀。
+  2. **原汤碟**：取浸鸡时撇去浮油的清澈鸡汤，加少许生抽、微量白糖、几滴香油调匀。清淡提鲜，不掩鸡味。
+> 注：正宗广府白切鸡绝不配蒜泥、醋、辣椒酱，那是客家或外地吃法。
+
+---
+### 📌 五、老厨叮嘱（易错点）
+| 误区 | 正解 |
+|------|------|
+| 大火滚煮 | 必致皮破肉柴，失去“浸”的柔润 |
+| 提前抹盐/腌料 | 盐析出水分，掩盖本味，皮色发暗 |
+| 斩件后马上吃 | 汁水流失，口感干涩，需静置回温 |
+| 用高压锅/电饭煲 | 温度不可控，无法形成经典质地 |
+
+---
+白切鸡的“白”，不是寡淡，而是把食材的本真推到极致。你若第一次操作，建议先用半斤鸡练“三提三放”与火候判断。掌握后，皮如琥珀透亮、肉丝缕分明、咬下有弹性而不粉，骨边微红带鲜甜，便是正宗广府味。
+
+需要我补充**斩件刀法图解要点**、**不同季节浸制时间微调**，或**剩余鸡汤的三种经典用法**吗？随时吩咐。
+LLM 路由演示:  67%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████                                                               | 2/3 [01:30<00:44, 44.77s/条]
+--- 问题 3: 番茄炒蛋需要放糖吗？ ---
+路由决策: 其他
+回答: 番茄炒蛋**不需要必须放糖**，是否加糖完全取决于个人口味和地域习惯。这道菜本身没有固定配方，属于“家常自由发挥型”菜肴。
+
+🔍 **为什么有人放糖？**
+- **平衡酸味**：番茄天然偏酸，少量糖（约½～1茶匙）可柔和酸涩感，使口感更圆润。
+- **提鲜增香**：糖在加热中会发生轻微美拉德反应，能衬托鸡蛋的鲜甜，让整体风味更立体。
+- **地域偏好**：江南、上海、四川等地传统做法常微带甜味；而北方、广东等地多偏向咸鲜原味，较少加糖。
+
+💡 **实用建议**
+- 如果加糖，建议在番茄炒软出汁后、打入蛋液前加入，快速翻炒均匀即可，避免久煮发苦。
+- 控糖人群、儿童餐或追求清爽口感者，完全可以不放糖，靠番茄自然酸甜+适量盐+几滴香油就能做出很棒的版本。
+- 想提鲜又不想加糖？可试试：① 用熟透红番茄（天然果糖高） ② 出锅前撒少许白胡椒粉或淋几滴生抽 ③ 用高汤代替部分水炒制。
+
+你平时更喜欢偏酸、偏甜还是原汁原味的口感？我可以按你的偏好给你定制一份精准配比的步骤。
+LLM 路由演示: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 3/3 [01:53<00:00, 37.86s/条]
+
+代码8，嵌入相似度路由
+(vllm_wsl) root@DESKTOP-H4LVG45:/mnt/e/all-in-rag# python /mnt/e/all-in-rag/learn/char4/code/06_embedding_based_routing.py
+[Embedding] 模型: /mnt/e/all-in-rag/model/bge_small_zh_v1.5 | device: cuda | batch_size: 32
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  1.38it/s]
+已定义 2 个路由: 川菜, 粤菜
+[LLM] 模型: qwen3.7-flash（接口配置从环境变量读取，不回显）
+川菜和粤菜的处理链创建成功。
+
+嵌入路由演示:   0%|                                                                                                                                                                                                     | 0/3 [00:00<?, ?条/s]
+--- 问题 1: 水煮鱼怎么做才嫩？ ---
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 12.91it/s]
+路由决策: 检测到问题与“川菜”最相似。                                                                                                                                                                                    | 0/1 [00:00<?, ?it/s]
+回答: 作为从业二十多年的川菜师傅，我直接说结论：**水煮鱼的“嫩”，不在“煮”，而在“浆”和“温”。** 很多家庭做出来发柴、发渣，不是鱼不好，而是少了川厨核心的“一浆二滑三泼油”。下面我把后厨标准流程拆解给你，照着做，鱼片必嫩。
+
+---
+### 🔪 一、选材与片鱼：去腥是嫩的前提
+- **选鱼**：传统川馆首选鲜活草鱼或黑鱼（乌鱼），重2斤左右最佳。肉质紧实、胶质适中，久煮不散。
+- **片法**：去头尾、剔大骨，**斜刀逆肌理下片**，厚度控制在3毫米。片完务必用刀尖挑净红血筋（这是发腥发柴的元凶）。
+- **漂洗**：鱼片入清水漂洗3遍至水清，**用手轻轻挤干水分**。水分不除，后续上浆必脱浆。
+
+---
+### 🥣 二、上浆锁水：嫩的核心在这一步（分四步抓）
+川厨上浆讲究“吃水、成膜、封层”，缺一不可：
+1. **打底入味**：每500克鱼片加盐3克、白胡椒粉2克、料酒10克，顺时针抓拌至鱼片发黏、微微起胶（约2分钟）。盐使肌肉蛋白析出，锁住内部水分。
+2. **蛋清护膜**：加纯蛋清1个，继续抓匀。蛋清遇热迅速凝固，形成第一道保护膜。
+3. **淀粉封层**：加**红薯淀粉或土豆淀粉**（川厨专用，滑嫩不硬），用量约为鱼重的10%-15%。抓匀后静置5分钟，让淀粉充分吸水膨胀。
+4. **封油防粘**：最后淋食用油10克拌匀。油膜隔绝空气，下锅不粘连，内部汁水不流失。
+> ✅ 判断标准：浆液能挂在鱼片上，拉丝不断，手感滑润不稀淌。厚了糊汤，薄了失水。
+
+---
+### 🌡️ 三、滑熟控温：不靠“滚煮”，靠“养熟”
+水煮鱼名字带“水”，实则**绝不滚水下锅**。高温会让表面瞬间老化，水分被锁死，里面却夹生。
+- **水温**：锅中多放水（或高汤），烧至**80℃左右**（水面冒“虾眼泡”，手悬空能感到烫但不沸腾）。
+- **滑片**：关小火保持“似开非开”，将鱼片**逐片滑入**，用勺背轻推防沉底。
+- **时间**：鱼片变白、边缘微卷（约15-20秒）**立刻捞出**！千万别等全熟再捞，余温会继续加热。捞出后平铺在垫好配菜（豆芽/莴笋丝/千张）的碗中。
+
+---
+### 🔥 四、泼油定香：温度决定最终口感
+- **油温**：另起锅烧**熟菜籽油**（生油去腥需炼至180℃冒青烟），倒出晾至**170-180℃**（竹筷插入周围冒细密气泡）。
+- **激香**：鱼片上铺蒜末、姜末、干辣椒段、花椒。**正宗川味必用“刀口辣椒”**：干辣椒焙香后舂碎，麻香更透、辣而不燥。热油从中心缓缓浇下，“滋啦”一声香气爆发，鱼片已熟，绝不过火。
+
+---
+### 📜 川厨实战口诀（建议背下来）
+> “片鱼去血筋，漂洗挤干身；  
+> 盐抓起胶黏，蛋清覆一层；  
+> 薯淀薄而匀，封油锁水分；  
+> 水温虾眼泡，滑片十五秒；  
+> 油温十八度，刀口激真魂。”
+
+---
+### ⚠️ 常见翻车点（后厨常踩的坑）
+| 错误做法 | 后果 | 正确解法 |
+|----------|------|----------|
+| 用玉米淀粉上浆 | 口感发硬、结块 | 换红薯/土豆淀粉，滑嫩度提升30% |
+| 大火滚水下鱼片 | 表面粗糙、内部夹生 | 养熟法：80℃微沸，关小火滑入 |
+| 泼油前碗底积水 | 油温骤降，激不出香还泡软鱼片 | 滑熟后务必沥干汤汁再铺碗 |
+| 辣椒花椒未焙香 | 生涩味重，压住鱼鲜 | 干锅小火焙至微黄舂碎，称“刀口椒” |
+
+---
+水煮鱼的嫩，是**克制**的艺术：火候收着来，浆上得准，油泼得急。一筷子夹起，鱼片颤巍巍、入口即化，麻香直冲鼻腔——这才是川菜的魂。按此法操作，保你端上桌，客人连汤底都拌面吃光。若需具体克数配比或配菜处理细节，随时开口，我按你家灶具条件给你调参数。
+嵌入路由演示:  33%|███████████████████████████████████████████████████████████████                                                                                                                              | 1/3 [00:44<01:29, 44.96s/条]
+--- 问题 2: 如何做一碗清淡的云吞面？ ---
+Batches: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 123.85it/s]
+路由决策: 检测到问题与“粤菜”最相似。                                                                                                                                                                                    | 0/1 [00:00<?, ?it/s]
+回答: 你好。我是做了几十年粤菜的师傅。一碗地道的广府云吞面，讲究的是**“汤清见底、面爽弹牙、云吞鲜滑”**。老广口中的“清淡”，从来不是寡淡无味，而是用慢火吊出的本味，做到“清而不浊、鲜而不腻”。下面我按广州老字号的传统工序，一步步拆解给你。
+
+---
+### 🍜 一、汤底：清透见底的“上汤”
+汤是云吞面的魂。老派做法不用鸡精味精，全靠食材自身析出氨基酸。
+- **用料**：走地鸡架1副、猪筒骨半根、干贝6粒、金华火腿边角30克、优质虾米15克、老姜4片、葱结2个。
+- **火候**：所有材料冷水下锅，大火滚开后立刻转**微沸（老广叫“菊花心”）**，全程不加盖或留缝，让水汽微散。保持汤面仅冒鱼眼泡，绝不翻滚。
+- **时间**：熬2～2.5小时。期间用细网勺勤撇浮沫，这是汤清的关键。
+- **收尾**：关火后静置10分钟，用双层纱布或纱纸过滤。调味仅加少许盐与白胡椒粉，尝一口应“鲜而清甜，不压喉”。
+
+> 📌 清淡要点：汤底忌重油重料；熬制过程不搅动、不盖严；过滤务必彻底。
+
+---
+### 🥟 二、云吞馅：鲜中带脆，不加一粒粉
+传统广府云吞馅靠手工打胶，绝不用淀粉或蛋清增稠。
+- **配比**：活海虾7份 : 三分肥七分瘦猪肉3份（约7:3）。虾去壳挑肠，刀背拍碎保留颗粒感；猪肉切细丁。
+- **调味**：姜汁1茶匙、葱水2汤匙（葱姜泡水滤渣）、盐½茶匙、白胡椒粉少许、生抽½茶匙、芝麻油1茶匙。
+- **手法**：顺同一方向搅打上劲，分3次加入冰水（每次约1汤匙），至馅料起胶、能抱团不散。冷藏30分钟再包。
+- **包法**：用新鲜云吞皮，放馅后对折捏紧收口，呈“大肚小嘴”状，煮时不易破皮露馅。
+
+> 📌 清淡要点：馅中无淀粉、无多余油脂；姜葱水去腥提鲜，不抢虾味。
+
+---
+### 🍝 三、面条：竹升面，快进快出
+云吞面必用**竹升面**（碱水小麦面），色泽微黄，口感爽韧。
+- **煮面**：水宽火猛，水滚后下面。点两次冷水（水沸时淋少许凉水），面身刚断生即捞起（约40秒）。
+- **处理**：捞出后迅速过冷河（冰水或凉开水），沥干后拌入几滴花生油防粘。切忌久泡或焖捂。
+
+> 📌 清淡要点：面不吸汤久，吃前现捞；过冷河锁住弹性，避免糊化使汤变浑。
+
+---
+### 🥣 四、组装：一气呵成，热汤激香
+1. 碗底放**猪油3～5粒**（老广点睛之笔，量极少，仅提香不显腻）、葱花少许、白胡椒一撮。
+2. 先捞面入碗，再将云吞放入面汤同烫（水滚下锅，约3分钟浮起即熟）。
+3. 连面带云吞捞起入碗，**立刻冲入滚烫上汤**。
+4. 上桌可配一小碟浙醋或生抽，但原汤本味已足，不必多蘸。
+
+> 📌 清淡要点：猪油仅“几粒”提香；汤必须滚烫浇下，激发香气且不稀释浓度；面云同捞，避免面在汤中久泡发软。
+
+---
+### 👨‍🍳 师傅叮嘱
+- **“清淡”的底层逻辑**：火候守微沸、食材求本鲜、操作讲速度。任何一步贪快或重调，都会破坏清透感。
+- 若怕动物油脂，可将猪油替换为**鸡油**，或干脆不放，靠高汤本身支撑。
+- 云吞面是“功夫菜”，看似简单，实则考验对温度、时间与手感的拿捏。按此法走一遍，你会明白为什么老广说：“一啖汤，知师傅。”
+
+开火吧。汤清见底、面爽如丝、云吞咬下满口虾鲜，这才是广府人家餐桌上的寻常滋味。若有某一步想深究（比如如何自制云吞皮、如何判断“菊花心”火候），随时问我。
+嵌入路由演示:  67%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████                                                               | 2/3 [01:22<00:40, 40.75s/条]
+--- 问题 3: 麻婆豆腐的核心调料是什么？ ---
+Batches: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 101.94it/s]
+路由决策: 检测到问题与“川菜”最相似。                                                                                                                                                                                    | 0/1 [00:00<?, ?it/s]
+回答: 作为从业二十余年的川菜师傅，我先给你一句行内话定调：**麻婆豆腐的“魂”，不在多，而在准。** 正宗川味麻婆豆腐，核心调料只有三样，缺一不可，且讲究次序与火候：
+
+### 🔪 核心调料（铁三角）
+1. **郫县豆瓣酱**（首选陈年二流或三流）  
+   → 作用：底味、红亮色泽、复合发酵鲜香。  
+   → 要点：必须剁细，**冷油慢煵**至油色红亮、酱香溢出。这是整道菜的“地基”，缺了它就不是麻婆豆腐，而是家常烧豆腐。
+
+2. **花椒面**（汉源大红袍为佳，干锅小火焙香后现舂粗粉）  
+   → 作用：赋予“麻”字灵魂，激发舌尖震颤感。  
+   → 要点：**绝不可早下锅**。必须在起锅前或装盘后趁热撒在表面，靠余温激发生麻香。市售机磨花椒粉易发苦发涩，老派厨子一律自己焙自己舂。
+
+3. **豆豉**（永川豆豉或阳江豆豉，洗净沥干后切细）  
+   → 作用：提鲜增醇、压豆腥、使辣味不燥、麻味不浮。  
+   → 要点：与豆瓣同煵，让豉香与酱香在油中交融。很多家庭版漏掉此步，导致味道“飘”在表面，不够沉厚。
+
+---
+
+### 📌 附：常被误认但非核心的辅料说明
+- **辣椒面/糍粑辣椒**：辅助提辣，但正宗老派更依赖豆瓣自身的辣度。现代为平衡口感会加少许二荆条面，属“锦上添花”，非核心。
+- **蒜苗（青蒜）**：非调料，却是传统标配。断生后下锅，清香解腻、提气醒脾，老馆子叫“青蒜点睛”。
+- **水淀粉**：用于二次勾芡，形成“包浆”锁味，属技法范畴，不算调料。
+
+---
+
+### 🍳 厨行口诀（供你实操时默念）
+> “一煵豆瓣出红油，二下豆豉提鲜醇，三放花椒点麻魂，四勾薄芡裹豆腐。”
+
+⚠️ 常见翻车点：
+- 用火锅底料代替豆瓣 → 串味抢戏，掩盖本味
+- 花椒面过早下锅 → 麻香挥发殆尽，只剩苦涩
+- 豆豉不剁碎/不煵透 → 味道浮于表面，不够“入骨”
+
+按这三样核心调料+正确煵炒次序走，端上桌就是老成都馆子的标准味。若需我逐步拆解“煵料火候、烧制水温、两次勾芡比例”等实操细节，随时开口。
+嵌入路由演示: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 3/3 [01:53<00:00, 37.87s/条]
+
+代码9，重排与精炼：ColBERT重排（思想）+ LLM压缩
+(vllm_wsl) root@DESKTOP-H4LVG45:/mnt/e/all-in-rag# python /mnt/e/all-in-rag/learn/char4/code/07_rerank_and_refine.py
+[GPU] 使用设备: cuda | 显卡: NVIDIA GeForce RTX 3060 Laptop GPU | 显存: 6.0 GiB | 可见 GPU 数: 1
+[Embedding] 模型: /mnt/e/all-in-rag/model/bge_small_zh_v1.5 | device: cuda | batch_size: 32
+[LLM] 模型: qwen3.7-flash（接口配置从环境变量读取，不回显）
+--> 加载语料: /mnt/e/all-in-rag/data/C4/txt/ai.txt
+切分完成，共 5 个分块
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  1.26it/s]
+构建 FAISS 索引: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  1.10步/s]
+FAISS 索引已保存到: /mnt/e/all-in-rag/learn/char4/output/index/faiss_index_rerank
+ColBERT 重排器加载本地模型: /mnt/e/all-in-rag/model/bge_small_zh_v1.5
+ColBERT 重排器加载完成
+
+==================== 开始执行查询 ====================
+查询: AI还有哪些缺陷需要克服？
+
+--- (1) 基础检索结果 (Top 20) ---
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 20.97it/s]
+  [1] 一个比较明显的问题是，AI生成内容虽然已非常流畅，但提供的信息很多时候还是不准确。5月，日本研究人员在德国《先进科学》杂志发表的一项研究成果中指出，这一问题与人类的语言障碍——失语症类似。
+
+    ...
+
+  [2] 行业巨头谷歌公司也没闲着。该公司在5月推出整体性能和智能推理能力均较以往版本大幅提升的多个“双子座2.5”系列模型，并发布了多个多模态模型，如图像生成模型Imagen 4和视频生成模型Veo 3，具备...
+
+  [3] 业界也确实在努力从不同角度去寻求优化大模型的解决方案。中国科学院自动化研究所联合鹏城实验室提出了一种高效推理策略AutoThink，可让大模型实现自主切换思考模式，避免“过度思考”。
+
+    据研究...
+
+  [4] 一些国家已在积极尝试通过优化政策、法规来营造更好的AI创新环境。日本参议院全体会议5月28日以多数赞成票通过该国首部专门针对AI的法律，旨在促进AI相关技术研发和应用并防止其滥用。依据这部《人工智能相...
+
+  [5] 5月，全球多家科技公司发布新的大模型，它们在语义理解、多模态等方面进一步提升，人工智能（AI）的能力边界在不断扩大。随着无人驾驶、机器人等技术借助AI快速进化并逐步投入市场，不少国家通过推进法规建设、...
+
+
+--- (2) 管道压缩后结果（ColBERT 重排 + LLM 压缩）---
+Batches: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 164.84it/s]
+重排与压缩: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [01:08<00:00, 68.97s/次]
+  [1] 一个比较明显的问题是，AI生成内容虽然已非常流畅，但提供的信息很多时候还是不准确。5月，日本研究人员在德国《先进科学》杂志发表的一项研究成果中指出，这一问题与人类的语言障碍——失语症类似。
+
+    据研究人员介绍，大模型在出现严重错误时仍表达流畅，这与感觉性失语症的症状有相似之处，即说话流利却总说不出什么意思。这并不意味着AI聊天机器人有“脑损伤”，但它们可能被锁定在一种僵化的内部模式中，限制其灵活运用所储存知识，就像患了感觉性失语症。
+
+  [2] 尽管当前AI应用已相当广泛，但不少缺陷还是会影响其实用性。研究人员正努力分析导致这些缺陷的原因并寻求新的解决方法，从而改善AI的性能。
+
+    一个比较明显的问题是，AI生成内容虽然已非常流畅，但提供的信息很多时候还是不准确。5月，日本研究人员在德国《先进科学》杂志发表的一项研究成果中指出，这一问题与人类的语言障碍——失语症类似。
+
+  [3] 业界也确实在努力从不同角度去寻求优化大模型的解决方案。中国科学院自动化研究所联合鹏城实验室提出了一种高效推理策略AutoThink，可让大模型实现自主切换思考模式，避免“过度思考”。
+
+    据研究人员介绍，AutoThink提供了一种简单而有效的推理新范式——通过省略号提示配合三阶段强化学习，引导大模型不再“逢题必深思熟虑”，而是根据问题难度自主决定“是否思考”“思考多少”。在多个数学数据集上，AutoThink实现了准确率与效率平衡，既提升性能又节省算力，展示出较强的适应性和实用性。
+
+
+代码10，重排与精炼，优化分块
+(vllm_wsl) root@DESKTOP-H4LVG45:/mnt/e/all-in-rag# python /mnt/e/all-in-rag/learn/char4/code/work_rerank_and_refine.py
+[GPU] 使用设备: cuda | 显卡: NVIDIA GeForce RTX 3060 Laptop GPU | 显存: 6.0 GiB | 可见 GPU 数: 1
+[Embedding] 模型: /mnt/e/all-in-rag/model/bge_small_zh_v1.5 | device: cuda | batch_size: 32
+[LLM] 模型: qwen3.7-flash（接口配置从环境变量读取，不回显）
+--> 加载语料: /mnt/e/all-in-rag/data/C4/txt/ai.txt
+切分完成，共 9 个分块
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  1.59it/s]
+构建 FAISS 索引: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00,  1.47步/s]
+FAISS 索引已保存到: /mnt/e/all-in-rag/learn/char4/output/index/faiss_index_rerank_v2
+ColBERT 重排器加载本地模型: /mnt/e/all-in-rag/model/bge_small_zh_v1.5
+ColBERT 重排器加载完成
+
+==================== 开始执行查询 ====================
+查询: AI还有哪些缺陷需要克服？
+
+--- (1) 基础检索结果 (Top 20) ---
+Batches: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 78.95it/s]
+  [1] 一个比较明显的问题是，AI生成内容虽然已非常流畅，但提供的信息很多时候还是不准确。5月，日本研究人员在德国《先进科学》杂志发表的一项研究成果中指出，这一问题与人类的语言障碍——失语症类似。
+
+    ...
+
+  [2] 行业巨头谷歌公司也没闲着。该公司在5月推出整体性能和智能推理能力均较以往版本大幅提升的多个“双子座2.5”系列模型，并发布了多个多模态模型，如图像生成模型Imagen 4和视频生成模型Veo 3，具备...
+
+  [3] 营造更合理的AI创新环境
+
+    国际劳工组织5月20日发布一份有关生成式AI与就业的报告表示，全球四分之一的工作岗位可能受到生成式AI影响。不过报告也指出，在劳动领域，生成式AI本身并无好坏之分，...
+
+  [4] 5月，全球多家科技公司发布新的大模型，它们在语义理解、多模态等方面进一步提升，人工智能（AI）的能力边界在不断扩大。随着无人驾驶、机器人等技术借助AI快速进化并逐步投入市场，不少国家通过推进法规建设、...
+
+  [5] 业界也确实在努力从不同角度去寻求优化大模型的解决方案。中国科学院自动化研究所联合鹏城实验室提出了一种高效推理策略AutoThink，可让大模型实现自主切换思考模式，避免“过度思考”。
+
+    据研究...
+
+  [6] 一些国家已在积极尝试通过优化政策、法规来营造更好的AI创新环境。日本参议院全体会议5月28日以多数赞成票通过该国首部专门针对AI的法律，旨在促进AI相关技术研发和应用并防止其滥用。依据这部《人工智能相...
+
+  [7] 国际合作同样重要。“2025中国—上海合作组织人工智能合作论坛”5月29日在天津召开。论坛发布《中国—上合组织国家人工智能应用合作中心建设方案》，邀请上合组织成员国共建人工智能应用合作中心，围绕夯实人...
+
+  [8] 大模型更趋实用化
+
+    5月下旬，中国深度求索（DeepSeek）公司表示，DeepSeek R1模型已完成小版本升级，当前版本为DeepSeek-R1-0528，模型的思维深度与推理能力显著提升...
+
+  [9] 同样在5月，美国Anthropic公司推出“克劳德4”系列两款新模型：“奥普斯4”（Opus 4）与“十四行诗4”（Sonnet 4），旨在为业界提供更高标准的编程、推理和智能体应用。Opus 4是行...
+
+
+--- (2) 管道压缩后结果（ColBERT 重排 + LLM 压缩）---
+Batches: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:00<00:00, 144.28it/s]
+重排与压缩: 100%|███████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 1/1 [00:44<00:00, 44.03s/次]
+  [1] 一个比较明显的问题是，AI生成内容虽然已非常流畅，但提供的信息很多时候还是不准确。5月，日本研究人员在德国《先进科学》杂志发表的一项研究成果中指出，这一问题与人类的语言障碍——失语症类似。
+
+    据研究人员介绍，大模型在出现严重错误时仍表达流畅，这与感觉性失语症的症状有相似之处，即说话流利却总说不出什么意思。这并不意味着AI聊天机器人有“脑损伤”，但它们可能被锁定在一种僵化的内部模式中，限制其灵活运用所储存知识，就像患了感觉性失语症。
+
+  [2] AI仍有不少缺陷需克服
+
+尽管当前AI应用已相当广泛，但不少缺陷还是会影响其实用性。研究人员正努力分析导致这些缺陷的原因并寻求新的解决方法，从而改善AI的性能。
